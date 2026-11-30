@@ -112,7 +112,6 @@ CREATE TABLE alertas (
   asignado_por INT,
   asignado_en DATETIME,
   correo_enviado TINYINT(1) NOT NULL DEFAULT 0,
-  whatsapp_enviado TINYINT(1) NOT NULL DEFAULT 0,
   mitigado_por INT,
   mitigado_en DATETIME,
   observacion_mitigacion VARCHAR(500),

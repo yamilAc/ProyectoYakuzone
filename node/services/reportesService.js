@@ -14,7 +14,7 @@ async function listarAlertas(filtros) {
   const { condiciones, params } = construirFiltrosAlertas(filtros);
   const [rows] = await db.query(
     `SELECT a.id, a.parametro, a.valor, a.fecha_hora, a.estado, a.instrucciones, a.asignado_en, a.mitigado_en,
-            a.correo_enviado, a.whatsapp_enviado, a.observacion_mitigacion,
+            a.correo_enviado, a.observacion_mitigacion,
             s.n_serie, s.ubicacion, s.propietario_nombre, s.propietario_ci, s.propietario_telefono,
             s.propietario_direccion, s.propietario_nro_casa, s.telefono_emergencia,
             e.nombre AS equipo_nombre,

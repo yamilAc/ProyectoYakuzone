@@ -178,7 +178,7 @@ router.put('/:id/asignar', authorize('administrador', 'empleado'), async (req, r
       await conexion.query(
         `UPDATE alertas
          SET estado = 'asignada', equipo_id = ?, instrucciones = ?, asignado_por = ?, asignado_en = NOW(),
-             correo_enviado = 0, whatsapp_enviado = 0, leida = 1
+             correo_enviado = 0, leida = 1
          WHERE id = ?`,
         [equipoId, instrucciones || null, req.user.id, req.params.id]
       );
@@ -190,17 +190,17 @@ router.put('/:id/asignar', authorize('administrador', 'empleado'), async (req, r
       conexion.release();
     }
 
-    // La asignación ya quedó guardada: si el correo o el WhatsApp fallan
-    // (sin configurar, etc.), el jefe igual ve la alerta en Notificaciones.
+    // La asignación ya quedó guardada: si el correo falla (sin configurar,
+    // etc.), el jefe igual ve la alerta en Notificaciones. El aviso por
+    // WhatsApp lo envía quien asignó, con el enlace whatsapp_url.
     const avisos = await notificarAsignacion(req.params.id).catch((err) => {
       console.error('[Mitigación] Error al avisar al jefe del equipo:', err.message);
-      return { correo: false, whatsapp: false };
+      return { correo: false };
     });
     const detalle = await obtenerDetalleAlerta(req.params.id);
     res.json({
       ok: true,
       correo_enviado: avisos.correo,
-      whatsapp_enviado: avisos.whatsapp,
       whatsapp_url: detalle ? enlaceAsignacion(detalle) : null,
     });
   } catch (err) {

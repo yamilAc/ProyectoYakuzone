@@ -63,7 +63,6 @@ async function obtenerDetalleAlerta(id) {
       asignado_por: nombreCompleto(r.asignado_por_nombre, r.asignado_por_apellido),
       asignado_en: r.asignado_en,
       correo_enviado: r.correo_enviado,
-      whatsapp_enviado: r.whatsapp_enviado,
       mitigado_por: nombreCompleto(r.mitigado_por_nombre, r.mitigado_por_apellido),
       mitigado_en: r.mitigado_en,
       observacion_mitigacion: r.observacion_mitigacion,

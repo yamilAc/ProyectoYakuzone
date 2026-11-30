@@ -3,12 +3,14 @@
 // de rango, se consulta la API de Gemini para obtener una recomendación de
 // acción correctiva y se guarda como sugerencia de la alerta. Cuando un
 // administrador o empleado asigna la alerta a un equipo de mitigación (desde
-// Notificaciones), se avisa solo al jefe de ese equipo, por correo y por WhatsApp.
+// Notificaciones), se avisa solo al jefe de ese equipo: por correo, que envía
+// el backend, y por WhatsApp, con el enlace de chat directo que la plataforma
+// muestra en el detalle de la alerta.
 const db = require('../db');
 const { ETIQUETAS, UMBRALES, rangoTexto } = require('../utils/thresholds');
 const { generarRecomendacion } = require('../utils/gemini');
 const { enviarCorreo, escaparHtml } = require('../utils/mailer');
-const { enviarPlantilla, enlaceWhatsapp } = require('../utils/whatsapp');
+const { enlaceWhatsapp } = require('../utils/whatsapp');
 const { obtenerDetalleAlerta } = require('./alertasService');
 
 // Texto de respaldo si la API de Gemini no está configurada o falla, para
@@ -103,8 +105,7 @@ const direccionCompleta = (propietario) =>
     ? [propietario.direccion, propietario.nro_casa && `Casa Nº ${propietario.nro_casa}`].filter(Boolean).join(' · ')
     : null;
 
-// Mensaje de WhatsApp de una alerta asignada, para el enlace "click to chat"
-// (el envío automático usa la plantilla aprobada en Meta, ver avisarPorWhatsapp).
+// Mensaje de WhatsApp de una alerta asignada, para el enlace de chat directo.
 function textoWhatsapp({ alerta, sensor, propietario, equipo }) {
   return [
     '*Yakuzone - Alerta asignada a tu equipo*',
@@ -128,50 +129,31 @@ function enlaceAsignacion(detalle) {
   return enlaceWhatsapp(detalle.equipo.jefe_telefono, textoWhatsapp(detalle));
 }
 
-// Envío automático por la WhatsApp Cloud API. Los parámetros siguen el orden
-// de las variables de la plantilla "alerta_asignada" (ver README).
-function avisarPorWhatsapp({ alerta, sensor, propietario, equipo }) {
-  if (!equipo.jefe_telefono) {
-    console.warn(`[Mitigación] El jefe del equipo ${equipo.nombre} no tiene teléfono registrado; no se envía WhatsApp.`);
-    return Promise.resolve(false);
-  }
-  return enviarPlantilla({
-    telefono: equipo.jefe_telefono,
-    parametros: [
-      equipo.nombre,
-      sensor.n_serie,
-      ETIQUETAS[alerta.parametro] || alerta.parametro,
-      valorConUnidad(alerta),
-      alerta.rango_referencia,
-      direccionCompleta(propietario) || 'sin registrar',
-      propietario ? propietario.nombre : 'sin registrar',
-      propietario ? propietario.telefono : 'sin registrar',
-    ],
-  });
-}
-
-// Avisa al jefe del equipo al que se acaba de asignar la alerta, por correo
-// y por WhatsApp, con lo necesario para ir a atenderla: parámetro y valor,
-// ubicación, datos del propietario, instrucciones de quien asignó y la
-// sugerencia de la IA. Devuelve { correo, whatsapp } (true si cada aviso
-// salió) y lo deja registrado en la alerta.
+// Avisa por correo al jefe del equipo al que se acaba de asignar la alerta,
+// con lo necesario para ir a atenderla: parámetro y valor, ubicación, datos
+// del propietario, instrucciones de quien asignó y la sugerencia de la IA.
+// Devuelve { correo } (true si el correo salió) y lo deja registrado en la
+// alerta. El aviso por WhatsApp lo envía quien asignó, con enlaceAsignacion.
 async function notificarAsignacion(alertaId) {
   const detalle = await obtenerDetalleAlerta(alertaId);
   if (!detalle || !detalle.equipo) {
     console.warn(`[Mitigación] La alerta ${alertaId} no está asignada a un equipo; no se envía aviso.`);
-    return { correo: false, whatsapp: false };
+    return { correo: false };
   }
 
-  const [correo, whatsapp] = await Promise.all([
-    avisarPorCorreo(detalle),
-    avisarPorWhatsapp(detalle).catch((err) => {
-      console.error('[Mitigación] Error al avisar por WhatsApp:', err.message);
-      return false;
-    }),
-  ]);
-  await db.query('UPDATE alertas SET correo_enviado = ?, whatsapp_enviado = ? WHERE id = ?', [correo ? 1 : 0, whatsapp ? 1 : 0, alertaId]);
-  return { correo, whatsapp };
+  const correo = await avisarPorCorreo(detalle);
+  await db.query('UPDATE alertas SET correo_enviado = ? WHERE id = ?', [correo ? 1 : 0, alertaId]);
+  return { correo };
 }
+
+// La sugerencia de Gemini llega con el formato de markdown (**negrita**,
+// *cursiva*, viñetas con "* "): en el correo se muestra con ese formato.
+const sugerenciaHtml = (texto) =>
+  escaparHtml(texto)
+    .replace(/^\s*[*-] /gm, '• ')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br/>');
 
 // Correo HTML al jefe del equipo con todos los datos de la alerta.
 async function avisarPorCorreo(detalle) {
@@ -205,7 +187,7 @@ async function avisarPorCorreo(detalle) {
     </ul>
     ${propietario ? '' : '<p>El sensor todavía no tiene registrados los datos del propietario.</p>'}
     ${alerta.instrucciones ? `<p><strong>Instrucciones (${escaparHtml(alerta.asignado_por)}):</strong><br/>${escaparHtml(alerta.instrucciones)}</p>` : ''}
-    ${alerta.sugerencia ? `<p><strong>Sugerencia de mitigación (IA):</strong><br/>${escaparHtml(alerta.sugerencia).replace(/\n/g, '<br/>')}</p>` : ''}
+    ${alerta.sugerencia ? `<p><strong>Sugerencia de mitigación (IA):</strong><br/>${sugerenciaHtml(alerta.sugerencia)}</p>` : ''}
     <p style="color:#888;font-size:12px;">Ingresa a Yakuzone, sección Notificaciones, para ver el detalle y enviar el informe de la visita (con sus fotos) cuando tu equipo termine. La sugerencia de la IA es una orientación inicial automatizada y no reemplaza el criterio profesional de un especialista en tratamiento de agua.</p>
   `;
 

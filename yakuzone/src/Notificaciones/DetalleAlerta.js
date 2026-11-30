@@ -109,6 +109,18 @@ const ChipEstado = ({ estado, size = 'small' }) => {
   return <Chip size={size} label={info.label} sx={{ bgcolor: info.color, color: '#fff', fontWeight: 600 }} />;
 };
 
+// La sugerencia de Gemini llega con el formato de markdown: **negrita**,
+// *cursiva* y viñetas con "* ". Se muestra con ese formato, sin los asteriscos.
+const TextoSugerencia = ({ texto }) =>
+  texto
+    .replace(/^\s*[*-] /gm, '• ')
+    .split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/g)
+    .map((parte, i) => {
+      if (/^\*\*[^*]+\*\*$/.test(parte)) return <strong key={i}>{parte.slice(2, -2)}</strong>;
+      if (/^\*[^*\n]+\*$/.test(parte)) return <em key={i}>{parte.slice(1, -1)}</em>;
+      return parte;
+    });
+
 const telefonoLink = (telefono) => (telefono ? <Link href={`tel:${telefono.replace(/\s/g, '')}`}>{telefono}</Link> : null);
 
 // Informe de una visita del equipo: resultado, descripción, quién lo envió,
@@ -247,15 +259,12 @@ const DetalleAlerta = ({ alertaId, onClose, onCambio }) => {
       const res = await axios.put(`/alertas/${idActual}/asignar`, { equipo_id: equipoId, instrucciones });
       const equipo = equipos.find((e) => e.id === Number(equipoId));
       const jefe = equipo ? `${equipo.jefe_nombre} ${equipo.jefe_apellido}` : 'el jefe del equipo';
-      const enviados = [res.data.correo_enviado && 'correo', res.data.whatsapp_enviado && 'WhatsApp'].filter(Boolean);
-      const fallidos = [!res.data.correo_enviado && 'el correo', !res.data.whatsapp_enviado && 'el WhatsApp automático'].filter(Boolean);
       let texto = eraRevision ? 'Alerta reasignada para una nueva visita.' : 'Alerta asignada.';
-      texto += enviados.length ? ` Se avisó a ${jefe} por ${enviados.join(' y ')}.` : ` ${jefe} ya la ve en sus Notificaciones.`;
-      if (fallidos.length) {
-        texto += ` No se pudo enviar ${fallidos.join(' ni ')} (falta configurarlo en el servidor)`;
-        texto += res.data.whatsapp_url && !res.data.whatsapp_enviado ? '; puedes avisarle con el botón "Enviar por WhatsApp".' : '.';
-      }
-      setMensaje({ severity: fallidos.length ? 'warning' : 'success', texto });
+      texto += res.data.correo_enviado
+        ? ` Se avisó a ${jefe} por correo.`
+        : ` No se pudo enviar el correo (falta configurarlo en el servidor); ${jefe} igual la ve en sus Notificaciones.`;
+      if (res.data.whatsapp_url) texto += ' Avísale también por WhatsApp con el botón "Enviar por WhatsApp".';
+      setMensaje({ severity: res.data.correo_enviado ? 'success' : 'warning', texto });
       setInstrucciones('');
       await trasCambio();
     } catch (err) {
@@ -429,7 +438,7 @@ const DetalleAlerta = ({ alertaId, onClose, onCambio }) => {
                     {alerta.sugerencia ? (
                       <>
                         <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
-                          {alerta.sugerencia}
+                          <TextoSugerencia texto={alerta.sugerencia} />
                         </Typography>
                         <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
                           Orientación automatizada; no reemplaza el criterio de un especialista en tratamiento de agua.
@@ -447,21 +456,12 @@ const DetalleAlerta = ({ alertaId, onClose, onCambio }) => {
                     titulo="Equipo de mitigación"
                     accion={
                       equipo && (
-                        <Stack direction="row" spacing={0.6}>
-                          <Chip
-                            size="small"
-                            variant="outlined"
-                            icon={alerta.correo_enviado ? <MarkEmailReadIcon /> : <MailOutlineIcon />}
-                            label={alerta.correo_enviado ? 'Correo enviado' : 'Correo no enviado'}
-                          />
-                          <Chip
-                            size="small"
-                            variant="outlined"
-                            icon={<WhatsAppIcon />}
-                            label={alerta.whatsapp_enviado ? 'WhatsApp enviado' : 'WhatsApp no enviado'}
-                            color={alerta.whatsapp_enviado ? 'success' : 'default'}
-                          />
-                        </Stack>
+                        <Chip
+                          size="small"
+                          variant="outlined"
+                          icon={alerta.correo_enviado ? <MarkEmailReadIcon /> : <MailOutlineIcon />}
+                          label={alerta.correo_enviado ? 'Correo enviado' : 'Correo no enviado'}
+                        />
                       )
                     }
                   >
