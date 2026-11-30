@@ -10,7 +10,6 @@ import {
   InputAdornment,
   IconButton,
   Stack,
-  Chip,
   CircularProgress,
 } from '@mui/material';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
@@ -68,7 +67,8 @@ const LoginComponent = ({ setAuth }) => {
       if (response.data.token) {
         setToken(response.data.token);
         setAuth(true);
-        navigate('/');
+        // Se reemplaza el login en el historial: la flecha atrás no vuelve a él.
+        navigate('/', { replace: true });
       } else {
         setError('Credenciales inválidas.');
       }
@@ -129,8 +129,8 @@ const LoginComponent = ({ setAuth }) => {
           transition={{ duration: 0.5 }}
           style={{ display: 'flex', alignItems: 'center', gap: 12, zIndex: 1 }}
         >
-          <Avatar src={logo} alt="Logo" variant="rounded" sx={{ width: 48, height: 48, bgcolor: 'rgba(255,255,255,0.15)' }} />
-          <Typography variant="h6" fontWeight={700}>
+          <Avatar src={logo} alt="Logo" variant="rounded" sx={{ width: 120, height: 120, bgcolor: 'rgba(255,255,255,0.15)' }} />
+          <Typography variant="h4" fontWeight={700}>
             YakuZone
           </Typography>
         </motion.div>
@@ -178,7 +178,7 @@ const LoginComponent = ({ setAuth }) => {
 
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.8 }} style={{ zIndex: 1 }}>
           <Typography variant="caption" sx={{ opacity: 0.7 }}>
-            Proyecto de Grado 2024 · Universidad del Valle · Ingeniería de Sistemas Informáticos
+            Proyecto de Grado 2026 · Universidad Privada del Valle · Ingeniería de Sistemas Informáticos
           </Typography>
         </motion.div>
       </Box>
@@ -297,11 +297,7 @@ const LoginComponent = ({ setAuth }) => {
             </Box>
           </Box>
 
-          <Stack direction="row" spacing={1} sx={{ mt: 4, flexWrap: 'wrap', gap: 1 }}>
-            <Chip label="IoT" size="small" variant="outlined" />
-            <Chip label="MQTT" size="small" variant="outlined" />
-            <Chip label="Tiempo real" size="small" variant="outlined" />
-          </Stack>
+          
         </Box>
       </Box>
     </Box>

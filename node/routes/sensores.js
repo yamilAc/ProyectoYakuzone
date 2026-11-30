@@ -8,6 +8,7 @@ const {
   CI_VALIDO,
   NOMBRE_PERSONA,
   N_SERIE_VALIDO,
+  DIRECCION_VALIDA,
   LARGO,
   limpiarTexto,
   validarId,
@@ -71,6 +72,9 @@ function leerDatosSensor(body) {
       return { error: `${nombre} puede tener hasta ${LARGO[campo]} caracteres` };
     }
   }
+  if (!DIRECCION_VALIDA.test(datos.propietario_direccion)) {
+    return { error: 'La dirección solo puede tener letras y símbolos, sin números (el número va en "Nº de casa")' };
+  }
   if (!NOMBRE_PERSONA.test(datos.propietario_nombre) || datos.propietario_nombre.length < 3) {
     return { error: 'El nombre del propietario solo puede tener letras' };
   }
@@ -127,7 +131,7 @@ router.post('/', authenticate, authorize('administrador'), async (req, res) => {
   try {
     const [existentes] = await db.query('SELECT id FROM sensores WHERE n_serie = ?', [datos.n_serie]);
     if (existentes.length > 0) {
-      return res.status(400).json({ error: 'El número de serie ya existe' });
+      return res.status(400).json({ error: 'Este número de serie ya está en uso por otro sensor' });
     }
     const [result] = await db.query('INSERT INTO sensores SET ?', [datos]);
     res.status(201).json({ id: result.insertId });
@@ -148,7 +152,7 @@ router.put('/:id', authenticate, authorize('administrador'), async (req, res) =>
       [datos.n_serie, req.params.id]
     );
     if (existentes.length > 0) {
-      return res.status(400).json({ error: 'Ya existe otro sensor con ese número de serie' });
+      return res.status(400).json({ error: 'Este número de serie ya está en uso por otro sensor' });
     }
     const [resultado] = await db.query('UPDATE sensores SET ? WHERE id = ?', [datos, req.params.id]);
     if (resultado.affectedRows === 0) {

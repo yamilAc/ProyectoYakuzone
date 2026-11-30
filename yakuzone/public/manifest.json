@@ -1,6 +1,6 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "YakuZone",
+  "name": "YakuZone - Monitoreo de la calidad del agua",
   "icons": [
     {
       "src": "favicon.ico",

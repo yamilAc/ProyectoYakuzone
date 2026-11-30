@@ -293,11 +293,11 @@ const Dashboard = () => {
               <Chip icon={<SensorsIcon />} label={`${sensores.length} sensor(es) activo(s)`} color="primary" variant="outlined" />
               <Chip
                 icon={<NotificationsActiveIcon />}
-                label={`${alertasActivas} alerta(s) activa(s)`}
+                label={`${alertasActivas} Tarea(s) Pendiente(s)`}
                 color={alertasActivas > 0 ? 'error' : 'default'}
                 variant="outlined"
               />
-              <Chip icon={<CheckCircleIcon />} label="Sistema operativo" color="success" variant="outlined" />
+              
             </Stack>
 
             <Stack

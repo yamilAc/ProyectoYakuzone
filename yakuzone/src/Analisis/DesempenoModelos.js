@@ -37,7 +37,7 @@ const Seccion = ({ titulo, subtitulo, children }) => (
 
 const ETIQUETAS_CLASE = { apta: 'Apta', en_riesgo: 'En riesgo', no_apta: 'No apta' };
 
-const Clasificacion = ({ r }) => {
+export const Clasificacion = ({ r }) => {
   const nombres = Object.keys(r.modelos);
   const elegido = r.modelos[r.modelo_elegido];
   const regla = r.contraste_nb512.regla_nb512_sobre_lo_medido;
@@ -161,7 +161,7 @@ const Clasificacion = ({ r }) => {
   );
 };
 
-const Anomalias = ({ r }) => (
+export const Anomalias = ({ r }) => (
   <Seccion
     titulo="Detección de anomalías"
     subtitulo={`${r.modelo}. ${r.datos.fuente}. Entrenamiento: ${r.datos.entrenamiento}; prueba: ${r.datos.prueba}, con anomalías inyectadas de forma controlada.`}
@@ -233,7 +233,7 @@ const Anomalias = ({ r }) => (
   </Seccion>
 );
 
-const Pronostico = ({ r }) => {
+export const Pronostico = ({ r }) => {
   const horizontes = ['1 h', '2 h', '3 h'];
   return (
     <Seccion

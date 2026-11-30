@@ -10,6 +10,9 @@ export const CI_VALIDO = /^[0-9]{4,12}([\s-]?[0-9A-Za-z]{1,3}){0,2}$/;
 export const NOMBRE_PERSONA = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]*$/;
 export const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const N_SERIE_VALIDO = /^[A-Za-z0-9-]{3,30}$/;
+// Dirección: letras y símbolos, sin números (el número va en "Nº de casa").
+export const DIRECCION_VALIDA = /^(?=.*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ])[^0-9]+$/;
+export const MENSAJE_DIRECCION = 'Solo letras y símbolos, sin números (el número va en "Nº de casa")';
 
 export const LARGO = {
   nombre: 100,
@@ -71,13 +74,23 @@ export function validarLogin({ email, contrasenia }) {
   });
 }
 
-export function validarUsuario(f, { editando }) {
+// existentes: usuarios ya registrados (para avisar si el correo o el CI se repiten).
+export function validarUsuario(f, { editando, existentes = [], idActual = null }) {
   const email = limpio(f.email);
+  const otros = existentes.filter((u) => u.id !== idActual);
+  const correoUsado = email && otros.some((u) => (u.email || '').toLowerCase() === email.toLowerCase());
+  const ciUsado = limpio(f.ci) && otros.some((u) => (u.ci || '').trim().toLowerCase() === limpio(f.ci).toLowerCase());
   return sinNulos({
     nombre: errorNombre(f.nombre, { max: LARGO.nombre }),
     apellido: errorNombre(f.apellido, { max: LARGO.apellido }),
-    ci: errorCI(f.ci),
-    email: !email ? 'Campo obligatorio' : !EMAIL_VALIDO.test(email) || email.length > LARGO.email ? 'Correo no válido (ej: nombre@correo.com)' : null,
+    ci: errorCI(f.ci) || (ciUsado ? 'Este CI ya está registrado en otro usuario' : null),
+    email: !email
+      ? 'Campo obligatorio'
+      : !EMAIL_VALIDO.test(email) || email.length > LARGO.email
+        ? 'Correo no válido (ej: nombre@correo.com)'
+        : correoUsado
+          ? 'Este correo ya está registrado en otro usuario'
+          : null,
     telefono: errorTelefono(f.telefono, f.rol === 'equipo_mitigacion'),
     contrasenia: !f.contrasenia ? (editando ? null : 'Campo obligatorio') : errorContrasenia(f.contrasenia),
     rol: ['administrador', 'empleado', 'equipo_mitigacion'].includes(f.rol) ? null : 'Selecciona un rol',
@@ -92,15 +105,23 @@ function errorCoordenada(valor, min, max) {
   return null;
 }
 
-export function validarSensor(f) {
+// existentes: sensores ya registrados (para avisar si el número de serie se repite).
+export function validarSensor(f, { existentes = [], idActual = null } = {}) {
   const serie = limpio(f.n_serie);
+  const serieUsada = serie && existentes.some((s) => s.id !== idActual && (s.n_serie || '').toUpperCase() === serie.toUpperCase());
   const largo = (campo, requerido) => {
     const v = limpio(f[campo]);
     if (!v) return requerido ? 'Campo obligatorio' : null;
     return v.length > LARGO[campo] ? `Hasta ${LARGO[campo]} caracteres` : null;
   };
   return sinNulos({
-    n_serie: !serie ? 'Campo obligatorio' : !N_SERIE_VALIDO.test(serie) ? 'De 3 a 30 letras, números o guiones, sin espacios (ej: SN-010)' : null,
+    n_serie: !serie
+      ? 'Campo obligatorio'
+      : !N_SERIE_VALIDO.test(serie)
+        ? 'Solo letras, números y guiones, sin espacios (ej: SN-012)'
+        : serieUsada
+          ? 'Este número de serie ya está en uso por otro sensor'
+          : null,
     ubicacion: largo('ubicacion', true),
     descripcion: largo('descripcion', false),
     latitud: errorCoordenada(f.latitud, -90, 90),
@@ -109,16 +130,25 @@ export function validarSensor(f) {
     propietario_ci: errorCI(f.propietario_ci),
     propietario_telefono: errorTelefono(f.propietario_telefono, true),
     telefono_emergencia: errorTelefono(f.telefono_emergencia, true),
-    propietario_direccion: largo('propietario_direccion', true),
+    propietario_direccion:
+      largo('propietario_direccion', true) || (DIRECCION_VALIDA.test(limpio(f.propietario_direccion)) ? null : MENSAJE_DIRECCION),
     propietario_nro_casa: largo('propietario_nro_casa', false),
   });
 }
 
 // En los miembros, los errores van como "miembro_<i>_nombre" y "miembro_<i>_telefono".
-export function validarEquipo(f) {
+// existentes: equipos ya registrados (para avisar si el nombre se repite).
+export function validarEquipo(f, { existentes = [], idActual = null } = {}) {
   const nombre = limpio(f.nombre);
+  const nombreUsado = nombre && existentes.some((e) => e.id !== idActual && (e.nombre || '').trim().toLowerCase() === nombre.toLowerCase());
   const errores = {
-    nombre: !nombre ? 'Campo obligatorio' : nombre.length < 3 || nombre.length > LARGO.equipo_nombre ? `Entre 3 y ${LARGO.equipo_nombre} caracteres` : null,
+    nombre: !nombre
+      ? 'Campo obligatorio'
+      : nombre.length < 3 || nombre.length > LARGO.equipo_nombre
+        ? `Entre 3 y ${LARGO.equipo_nombre} caracteres`
+        : nombreUsado
+          ? 'Ya existe un equipo con este nombre'
+          : null,
     descripcion: limpio(f.descripcion).length > LARGO.descripcion ? `Hasta ${LARGO.descripcion} caracteres` : null,
     jefe_id: f.jefe_id ? null : 'Selecciona al jefe del equipo',
   };

@@ -72,8 +72,8 @@ async function errorDuplicado(datos, idActual = 0) {
     datos.ci,
     idActual,
   ]);
-  if (rows.some((r) => r.email.toLowerCase() === datos.email)) return 'Ya existe un usuario con ese correo';
-  if (rows.some((r) => r.ci === datos.ci)) return 'Ya existe un usuario con ese CI';
+  if (rows.some((r) => r.email.toLowerCase() === datos.email)) return 'Este correo ya está registrado en otro usuario';
+  if (rows.some((r) => r.ci === datos.ci)) return 'Este CI ya está registrado en otro usuario';
   return null;
 }
 

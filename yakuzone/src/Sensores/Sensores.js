@@ -40,12 +40,13 @@ import ShowChartIcon from '@mui/icons-material/ShowChart';
 import PersonIcon from '@mui/icons-material/Person';
 import axios from '../axios/axiosConfig';
 import PageHeader from '../components/PageHeader';
+import { BotonAgregar, BotonAgregarFlotante } from '../components/BotonAgregar';
 import { evaluarEstadoSensor, textoUltimaLectura, COLORES_ESTADO, ETIQUETAS_ESTADO, crearIconoEstado } from '../utils/estadoSensor';
 import { getUserRole } from '../axios/auth';
 import { validarSensor, LARGO } from '../utils/validaciones';
 
 // Centro por defecto para el mini-mapa del formulario: OTB Urbanización
-// Halein, Chiquicollo, Cochabamba (mismo centro que Zonas/Dashboard).
+// Hallein, Chiquicollo, Cochabamba (mismo centro que Zonas/Dashboard).
 const CENTRO_DEFAULT = { lat: -17.4033631, lng: -66.193527 };
 
 const FORM_INICIAL = {
@@ -195,7 +196,7 @@ const Sensores = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const encontrados = validarSensor(formData);
+    const encontrados = validarSensor(formData, { existentes: sensores, idActual: editando ? editando.id : null });
     setErrores(encontrados);
     if (Object.keys(encontrados).length > 0) {
       setFeedback({ open: true, severity: 'warning', message: 'Revisa los campos marcados en rojo.' });
@@ -214,11 +215,11 @@ const Sensores = () => {
       cargarDatos();
     } catch (err) {
       console.error('Error al guardar el sensor:', err);
-      setFeedback({
-        open: true,
-        severity: 'error',
-        message: err.response?.data?.error || 'Ocurrió un error al guardar el sensor.',
-      });
+      const mensaje = err.response?.data?.error || 'Ocurrió un error al guardar el sensor.';
+      // Si el error es de un campo (por ejemplo, número de serie repetido), se marca ese campo en rojo.
+      if (/número de serie/i.test(mensaje)) setErrores((er) => ({ ...er, n_serie: mensaje }));
+      else if (/dirección/i.test(mensaje)) setErrores((er) => ({ ...er, propietario_direccion: mensaje }));
+      setFeedback({ open: true, severity: 'error', message: mensaje });
     } finally {
       setGuardando(false);
     }
@@ -257,21 +258,10 @@ const Sensores = () => {
         icon={SensorsIcon}
         title="Gestión de Sensores"
         subtitle={esAdmin ? 'Alta, edición y baja de los nodos IoT registrados en el sistema' : 'Nodos IoT registrados en el sistema'}
-        action={
-          esAdmin && (
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={abrirNuevo}
-              sx={{ bgcolor: 'rgba(255,255,255,0.18)', '&:hover': { bgcolor: 'rgba(255,255,255,0.28)' } }}
-            >
-              Nuevo sensor
-            </Button>
-          )
-        }
+        action={esAdmin && <BotonAgregar texto="Nuevo sensor" icono={AddIcon} onClick={abrirNuevo} />}
       />
 
-      <Container maxWidth="lg" sx={{ pb: 5 }}>
+      <Container maxWidth="lg" sx={{ pb: 12 }}>
         <TextField
           fullWidth
           placeholder="Buscar por número de serie, ubicación, descripción o propietario..."
@@ -447,7 +437,7 @@ const Sensores = () => {
                   required
                   placeholder="SN-005"
                   inputProps={{ maxLength: LARGO.n_serie }}
-                  {...campo('n_serie', 'Sin espacios; es también el usuario MQTT del nodo')}
+                  {...campo('n_serie', 'Ejemplo: SN-012')}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -655,6 +645,7 @@ const Sensores = () => {
           {feedback.message}
         </Alert>
       </Snackbar>
+      {esAdmin && <BotonAgregarFlotante texto="Nuevo sensor" icono={AddIcon} onClick={abrirNuevo} />}
     </>
   );
 };

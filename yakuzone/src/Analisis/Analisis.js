@@ -1,24 +1,77 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Alert, Box, Chip, CircularProgress, Container, Grid, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  Box,
+  Chip,
+  CircularProgress,
+  Container,
+  Grid,
+  Paper,
+  Stack,
+  Tab,
+  Tabs,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material';
 import InsightsIcon from '@mui/icons-material/Insights';
+import FactCheckIcon from '@mui/icons-material/FactCheck';
+import TroubleshootIcon from '@mui/icons-material/Troubleshoot';
+import TimelineIcon from '@mui/icons-material/Timeline';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import axios from '../axios/axiosConfig';
 import PageHeader from '../components/PageHeader';
-import AnalisisSensor from './AnalisisSensor';
-import DesempenoModelos from './DesempenoModelos';
-import { CLASES_CALIDAD, porcentaje } from '../utils/analisis';
+import { useAnalisisSensor, ResultadosClasificacion, ResultadosAnomalias, ResultadosPronostico } from './AnalisisSensor';
+import { Clasificacion, Anomalias, Pronostico } from './DesempenoModelos';
+import { CLASES_CALIDAD, METODOS_PRONOSTICO, porcentaje } from '../utils/analisis';
 
-// Resultados de los modelos de aprendizaje automático: clasificación de la
-// calidad del agua, detección de anomalías y pronóstico, por sensor, y el
-// desempeño medido de cada modelo.
+// Los tres modelos de aprendizaje automático, cada uno en su pestaña.
+const MODELOS = [
+  { clave: 'clasificacion', etiqueta: 'Clasificación', titulo: 'Clasificación de la calidad del agua', icono: FactCheckIcon, color: '#2E7D32' },
+  { clave: 'anomalias', etiqueta: 'Detección de anomalías', titulo: 'Detección de anomalías', icono: TroubleshootIcon, color: '#7B1FA2' },
+  { clave: 'pronostico', etiqueta: 'Pronóstico', titulo: 'Pronóstico a 3 horas', icono: TimelineIcon, color: '#ED6C02' },
+];
+
+// Algoritmo de cada modelo, tomado de las métricas del servicio.
+function algoritmo(clave, metricas) {
+  const r = metricas && metricas[clave];
+  if (!r) return null;
+  if (clave === 'clasificacion') return r.modelo_elegido;
+  if (clave === 'anomalias') return 'Isolation Forest';
+  const metodos = [...new Set(Object.values(r.parametros).map((d) => METODOS_PRONOSTICO[d.metodo_elegido] || d.metodo_elegido))];
+  return metodos.join(' / ');
+}
+
+const EncabezadoModelo = ({ modelo, metricas }) => {
+  const Icono = modelo.icono;
+  const nombre = algoritmo(modelo.clave, metricas);
+  return (
+    <Paper variant="outlined" sx={{ px: 2.5, py: 1.5, borderLeft: `5px solid ${modelo.color}` }}>
+      <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
+        <Icono sx={{ color: modelo.color }} />
+        <Typography variant="h6" fontWeight={700}>
+          {modelo.titulo}
+        </Typography>
+        {nombre && <Chip size="small" label={nombre} sx={{ bgcolor: `${modelo.color}18`, color: modelo.color, fontWeight: 700 }} />}
+      </Stack>
+    </Paper>
+  );
+};
+
 const Analisis = () => {
   const sensorElegido = useLocation().state?.sensorId;
-  const [tab, setTab] = useState(0);
+  const [modelo, setModelo] = useState(0);
   const [estado, setEstado] = useState(null);
   const [resumen, setResumen] = useState([]);
   const [sensorId, setSensorId] = useState(null);
+  const [horas, setHoras] = useState(24);
   const [metricas, setMetricas] = useState(undefined);
   const [cargando, setCargando] = useState(true);
+  const { datos, error } = useAnalisisSensor(sensorId, horas);
 
   useEffect(() => {
     let activo = true;
@@ -41,22 +94,47 @@ const Analisis = () => {
     };
   }, [sensorElegido]);
 
+  // Métricas de la evaluación de los tres modelos (para la parte 3 de cada pestaña).
   useEffect(() => {
-    if (tab !== 1 || metricas !== undefined) return;
     axios
       .get('/analisis/metricas')
       .then((res) => setMetricas(res.data))
       .catch(() => setMetricas(null));
-  }, [tab, metricas]);
+  }, []);
 
   const servicio = estado?.servicio;
+  const actual = MODELOS[modelo];
+
+  const evaluacion = () => {
+    if (metricas === undefined) return <CircularProgress size={24} />;
+    if (!metricas) return <Alert severity="warning">El servicio de aprendizaje automático no está disponible; no se pueden mostrar las métricas.</Alert>;
+    const r = metricas[actual.clave];
+    if (!r) return <Alert severity="info">Este modelo todavía no se entrenó.</Alert>;
+    if (actual.clave === 'clasificacion') return <Clasificacion r={r} />;
+    if (actual.clave === 'anomalias') return <Anomalias r={r} />;
+    return <Pronostico r={r} />;
+  };
+
+  const resultados = () => {
+    if (error) return <Alert severity="error">{error}</Alert>;
+    if (!datos) {
+      return (
+        <Box display="flex" justifyContent="center" py={4}>
+          <CircularProgress />
+        </Box>
+      );
+    }
+    if (actual.clave === 'clasificacion') return <ResultadosClasificacion datos={datos} horas={horas} />;
+    if (actual.clave === 'anomalias') return <ResultadosAnomalias datos={datos} horas={horas} />;
+    return <ResultadosPronostico datos={datos} />;
+  };
 
   return (
     <>
       <PageHeader
         icon={InsightsIcon}
         title="Análisis"
-        subtitle="Modelos de aprendizaje automático: clasificación de la calidad del agua, detección de anomalías y pronóstico"
+        subtitle="Clasificación de la calidad del agua, detección de anomalías y pronóstico"
         action={
           estado && (
             <Chip
@@ -75,21 +153,32 @@ const Analisis = () => {
           </Alert>
         )}
 
-        <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2.5, borderBottom: 1, borderColor: 'divider' }}>
-          <Tab label="Por sensor" />
-          <Tab label="Desempeño de los modelos" />
-        </Tabs>
-
-        {tab === 0 &&
-          (cargando ? (
-            <Box display="flex" justifyContent="center" py={6}>
-              <CircularProgress />
-            </Box>
-          ) : resumen.length === 0 ? (
-            <Typography color="text.secondary">Todavía no hay sensores registrados.</Typography>
-          ) : (
-            <>
-              <Grid container spacing={1.5} sx={{ mb: 3 }}>
+        {cargando ? (
+          <Box display="flex" justifyContent="center" py={6}>
+            <CircularProgress />
+          </Box>
+        ) : resumen.length === 0 ? (
+          <Typography color="text.secondary">Todavía no hay sensores registrados.</Typography>
+        ) : (
+          <>
+            {/* Sensor y periodo: comunes a los tres modelos */}
+            <Paper elevation={1} sx={{ p: 2, mb: 2.5 }}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={1} sx={{ mb: 1.5 }}>
+                <Typography variant="subtitle1" fontWeight={700}>
+                  Sensor analizado
+                </Typography>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <Typography variant="body2" color="text.secondary">
+                    Periodo:
+                  </Typography>
+                  <ToggleButtonGroup size="small" exclusive value={horas} onChange={(e, v) => v && setHoras(v)}>
+                    <ToggleButton value={6}>6 h</ToggleButton>
+                    <ToggleButton value={24}>24 h</ToggleButton>
+                    <ToggleButton value={168}>7 días</ToggleButton>
+                  </ToggleButtonGroup>
+                </Stack>
+              </Stack>
+              <Grid container spacing={1.5}>
                 {resumen.map((s) => {
                   const clase = CLASES_CALIDAD[s.ultimo_analisis?.clase];
                   const elegido = s.id === sensorId;
@@ -97,7 +186,8 @@ const Analisis = () => {
                     <Grid item xs={12} sm={6} md={3} key={s.id}>
                       <Paper
                         onClick={() => setSensorId(s.id)}
-                        elevation={elegido ? 6 : 1}
+                        elevation={elegido ? 6 : 0}
+                        variant={elegido ? 'elevation' : 'outlined'}
                         sx={{
                           p: 1.5,
                           cursor: 'pointer',
@@ -133,18 +223,36 @@ const Analisis = () => {
                   );
                 })}
               </Grid>
-              {sensorId && <AnalisisSensor sensorId={sensorId} />}
-            </>
-          ))}
+            </Paper>
 
-        {tab === 1 &&
-          (metricas === undefined ? (
-            <Box display="flex" justifyContent="center" py={6}>
-              <CircularProgress />
-            </Box>
-          ) : (
-            <DesempenoModelos metricas={metricas} />
-          ))}
+            {/* Una pestaña por modelo */}
+            <Tabs
+              value={modelo}
+              onChange={(e, v) => setModelo(v)}
+              variant="scrollable"
+              allowScrollButtonsMobile
+              sx={{ mb: 2, borderBottom: 1, borderColor: 'divider', '& .Mui-selected': { fontWeight: 700 } }}
+            >
+              {MODELOS.map((m) => {
+                const Icono = m.icono;
+                return <Tab key={m.clave} icon={<Icono sx={{ color: m.color }} />} iconPosition="start" label={m.etiqueta} />;
+              })}
+            </Tabs>
+
+            <Stack spacing={2.5}>
+              <EncabezadoModelo modelo={actual} metricas={metricas} />
+              {resultados()}
+              <Accordion disableGutters variant="outlined" sx={{ '&:before': { display: 'none' } }}>
+                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                  <Typography variant="subtitle1" fontWeight={700}>
+                    Métricas de evaluación del modelo
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails>{evaluacion()}</AccordionDetails>
+              </Accordion>
+            </Stack>
+          </>
+        )}
       </Container>
     </>
   );

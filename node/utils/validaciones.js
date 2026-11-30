@@ -20,6 +20,9 @@ const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // así que no puede tener espacios ni "/", "+" o "#".
 const N_SERIE_VALIDO = /^[A-Za-z0-9-]{3,30}$/;
 
+// Dirección: letras y símbolos, sin números (el número va en "Nº de casa").
+const DIRECCION_VALIDA = /^(?=.*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ])[^0-9]+$/;
+
 const ROLES = ['administrador', 'empleado', 'equipo_mitigacion'];
 
 // Largos máximos, iguales a los de las columnas de la base de datos.
@@ -90,6 +93,7 @@ module.exports = {
   NOMBRE_PERSONA,
   EMAIL_VALIDO,
   N_SERIE_VALIDO,
+  DIRECCION_VALIDA,
   ROLES,
   LARGO,
   errorContrasenia,

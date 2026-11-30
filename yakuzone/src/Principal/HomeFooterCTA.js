@@ -49,7 +49,7 @@ const HomeFooterCTA = () => {
           >
             <Stack direction="row" spacing={0.7} alignItems="center">
               <RoomIcon fontSize="small" />
-              <Typography variant="caption">OTB Urbanización Halein, Chiquicollo — Cochabamba</Typography>
+              <Typography variant="caption">OTB Urbanización Hallein, Chiquicollo — Cochabamba</Typography>
             </Stack>
             <Stack direction="row" spacing={0.7} alignItems="center">
               <SchoolIcon fontSize="small" />

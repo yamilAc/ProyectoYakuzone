@@ -36,6 +36,7 @@ import PhoneIcon from '@mui/icons-material/Phone';
 import axios from '../axios/axiosConfig';
 import { validarEquipo, LARGO } from '../utils/validaciones';
 import PageHeader from '../components/PageHeader';
+import { BotonAgregar, BotonAgregarFlotante } from '../components/BotonAgregar';
 
 const MIEMBRO_VACIO = { nombre: '', telefono: '' };
 const FORM_INICIAL = { nombre: '', descripcion: '', jefe_id: '', miembros: [{ ...MIEMBRO_VACIO }] };
@@ -130,7 +131,7 @@ const Equipos = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const encontrados = validarEquipo(formData);
+    const encontrados = validarEquipo(formData, { existentes: equipos, idActual: editando ? editando.id : null });
     setErrores(encontrados);
     if (Object.keys(encontrados).length > 0) {
       setFeedback({ open: true, severity: 'warning', message: 'Revisa los campos marcados en rojo.' });
@@ -149,11 +150,10 @@ const Equipos = () => {
       cargarDatos();
     } catch (err) {
       console.error('Error al guardar el equipo:', err);
-      setFeedback({
-        open: true,
-        severity: 'error',
-        message: err.response?.data?.error || 'Ocurrió un error al guardar el equipo.',
-      });
+      const mensaje = err.response?.data?.error || 'Ocurrió un error al guardar el equipo.';
+      // Si el error es del nombre (repetido), se marca ese campo en rojo.
+      if (/equipo con ese nombre|nombre del equipo/i.test(mensaje)) setErrores((er) => ({ ...er, nombre: mensaje }));
+      setFeedback({ open: true, severity: 'error', message: mensaje });
     } finally {
       setGuardando(false);
     }
@@ -185,19 +185,10 @@ const Equipos = () => {
         icon={GroupsIcon}
         title="Equipos de mitigación"
         subtitle="Cada equipo tiene un jefe, que es quien recibe las alertas que se le asignan"
-        action={
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={abrirNuevo}
-            sx={{ bgcolor: 'rgba(255,255,255,0.18)', '&:hover': { bgcolor: 'rgba(255,255,255,0.28)' } }}
-          >
-            Nuevo equipo
-          </Button>
-        }
+        action={<BotonAgregar texto="Nuevo equipo" icono={AddIcon} onClick={abrirNuevo} />}
       />
 
-      <Container maxWidth="lg" sx={{ pb: 5 }}>
+      <Container maxWidth="lg" sx={{ pb: 12 }}>
         {!cargando && jefes.length === 0 && (
           <Alert severity="info" sx={{ mb: 3 }}>
             Para crear un equipo, primero registra en <strong>Usuarios</strong> la cuenta de su jefe con el rol
@@ -478,6 +469,7 @@ const Equipos = () => {
           {feedback.message}
         </Alert>
       </Snackbar>
+      <BotonAgregarFlotante texto="Nuevo equipo" icono={AddIcon} onClick={abrirNuevo} />
     </>
   );
 };

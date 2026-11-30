@@ -6,7 +6,7 @@ import { isAuthenticated, getUserRole } from './auth'; // Importamos funciones d
 // entrar más de un rol (por ejemplo: ['administrador', 'empleado']).
 const ProtectedRoute = ({ element, requiredRole, requiredRoles }) => {
   if (!isAuthenticated()) {
-    return <Navigate to="/login" />; // Redirige si no está autenticado
+    return <Navigate to="/login" replace />; // Redirige si no está autenticado
   }
 
   const rolesPermitidos = requiredRoles || (requiredRole ? [requiredRole] : null);

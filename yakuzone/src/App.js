@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Box } from '@mui/material';
 import { motion } from 'framer-motion';
 import './App.css';
@@ -18,7 +18,6 @@ import Sidebar from './Sidebar';
 import { isAuthenticated, getUserRole, logout } from './axios/auth';
 import ProtectedRoute from './axios/ProtecteRoute';
 import AvisosAlertas from './components/AvisosAlertas';
-import Reporte from './Reporte';
 
 // Transición de entrada de cada página. La página nueva se muestra apenas se
 // toca el menú, sin esperar una animación de salida de la anterior (esa espera
@@ -31,6 +30,7 @@ const pageVariants = {
 function AppContent() {
   const [isAuth, setIsAuth] = useState(isAuthenticated());
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Se vuelve a comprobar la sesión en cada cambio de página: si el token
   // venció mientras el sistema estaba abierto, se vuelve al inicio de sesión.
@@ -40,15 +40,21 @@ function AppContent() {
 
   const userRole = getUserRole();
 
+  // Al cerrar sesión se reemplaza la página actual por el login, para que la
+  // flecha atrás del navegador no vuelva a mostrar una página protegida.
   const handleLogout = () => {
     logout();
     setIsAuth(false);
+    navigate('/login', { replace: true });
   };
+
+  // El menú lateral y los avisos nunca se muestran en la pantalla de login.
+  const mostrarMenu = isAuth && location.pathname !== '/login';
 
   return (
     <div className="App" style={{ display: 'flex' }}>
-      {isAuth && <Sidebar userRole={userRole} onLogout={handleLogout} />}
-      {isAuth && <AvisosAlertas key={userRole} userRole={userRole} />}
+      {mostrarMenu && <Sidebar userRole={userRole} onLogout={handleLogout} />}
+      {mostrarMenu && <AvisosAlertas key={userRole} userRole={userRole} />}
 
       <Box
         component="main"
@@ -56,7 +62,7 @@ function AppContent() {
           flexGrow: 1,
           minHeight: '100vh',
           minWidth: 0,
-          pt: isAuth ? { xs: 7, md: 0 } : 0,
+          pt: mostrarMenu ? { xs: 7, md: 0 } : 0,
         }}
       >
         <motion.div
@@ -67,12 +73,13 @@ function AppContent() {
           transition={{ duration: 0.2, ease: 'easeOut' }}
         >
           <Routes location={location}>
-            <Route path="/" element={isAuth ? <Home /> : <Navigate to="/login" />} />
-            <Route path="/login" element={<LoginComponent setAuth={setIsAuth} />} />
+            <Route path="/" element={isAuth ? <Home /> : <Navigate to="/login" replace />} />
+            {/* Con la sesión iniciada, volver al login (por ejemplo, con la flecha atrás) lleva a Inicio. */}
+            <Route path="/login" element={isAuth ? <Navigate to="/" replace /> : <LoginComponent setAuth={setIsAuth} />} />
             {/* Rutas accesibles para todos los roles (el jefe de equipo de
                 mitigación solo usa Inicio, Zonas y Notificaciones) */}
-            <Route path="/zonas" element={isAuth ? <Zonas /> : <Navigate to="/login" />} />
-            <Route path="/Alerta" element={isAuth ? <Alerta /> : <Navigate to="/login" />} />
+            <Route path="/zonas" element={isAuth ? <Zonas /> : <Navigate to="/login" replace />} />
+            <Route path="/Alerta" element={isAuth ? <Alerta /> : <Navigate to="/login" replace />} />
 
             {/* Rutas de administradores y empleados */}
             <Route
@@ -87,7 +94,6 @@ function AppContent() {
               path="/Analisis"
               element={<ProtectedRoute element={<Analisis />} requiredRoles={['administrador', 'empleado']} />}
             />
-            <Route path="/Reporte" element={isAuth ? <Reporte /> : <Navigate to="/login" />} />
 
             {/* Rutas accesibles solo para administradores */}
             <Route

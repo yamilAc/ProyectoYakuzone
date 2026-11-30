@@ -55,3 +55,64 @@
     box-shadow: 0 0 0 0 rgba(211, 47, 47, 0);
   }
 }
+
+/* Zonas: anillo alrededor de un nodo con alertas activas (ver Zonas/zonas.js).
+   Rojo y parpadeando si alguna está sin asignar; naranja si está asignada;
+   morado si el informe está en revisión. El número es la cantidad de alertas. */
+.yz-anillo-alerta {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid #D32F2F;
+  box-sizing: border-box;
+}
+.yz-anillo-alerta span {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #D32F2F;
+  color: #fff;
+  font: 700 10px/16px sans-serif;
+  text-align: center;
+}
+.yz-anillo-pendiente {
+  animation: yz-parpadeo-alerta 1s ease-in-out infinite;
+}
+.yz-anillo-asignada {
+  border-color: #ED6C02;
+}
+.yz-anillo-asignada span {
+  background: #ED6C02;
+}
+.yz-anillo-en_revision {
+  border-color: #7B1FA2;
+}
+.yz-anillo-en_revision span {
+  background: #7B1FA2;
+}
+@keyframes yz-parpadeo-alerta {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(1.15);
+  }
+}
+
+/* Zonas: ubicación del jefe de equipo ("Tú estás aquí"). */
+.yz-usuario-marker {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1E88E5;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgba(30, 136, 229, 0.3);
+}

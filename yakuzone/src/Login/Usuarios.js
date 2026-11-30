@@ -41,6 +41,7 @@ import EmailIcon from '@mui/icons-material/Email';
 import PhoneIcon from '@mui/icons-material/Phone';
 import axios from '../axios/axiosConfig';
 import PageHeader from '../components/PageHeader';
+import { BotonAgregar, BotonAgregarFlotante } from '../components/BotonAgregar';
 import { getUserId } from '../axios/auth';
 import { validarUsuario, LARGO } from '../utils/validaciones';
 
@@ -141,7 +142,7 @@ const Usuarios = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const encontrados = validarUsuario(formData, { editando: Boolean(editando) });
+    const encontrados = validarUsuario(formData, { editando: Boolean(editando), existentes: usuarios, idActual: editando ? editando.id : null });
     setErrores(encontrados);
     if (Object.keys(encontrados).length > 0) {
       setFeedback({ open: true, severity: 'warning', message: 'Revisa los campos marcados en rojo.' });
@@ -160,11 +161,11 @@ const Usuarios = () => {
       fetchUsuarios();
     } catch (error) {
       console.error('Error al crear/actualizar el usuario:', error);
-      setFeedback({
-        open: true,
-        severity: 'error',
-        message: error.response?.data?.error || 'Ocurrió un error al guardar el usuario.',
-      });
+      const mensaje = error.response?.data?.error || 'Ocurrió un error al guardar el usuario.';
+      // Si el error es de un campo (correo o CI repetidos), se marca ese campo en rojo.
+      if (/correo/i.test(mensaje)) setErrores((er) => ({ ...er, email: mensaje }));
+      else if (/\bCI\b/.test(mensaje)) setErrores((er) => ({ ...er, ci: mensaje }));
+      setFeedback({ open: true, severity: 'error', message: mensaje });
     } finally {
       setGuardando(false);
     }
@@ -196,19 +197,10 @@ const Usuarios = () => {
         icon={PeopleIcon}
         title="Gestión de Usuarios"
         subtitle="Alta, edición y roles de acceso al sistema"
-        action={
-          <Button
-            variant="contained"
-            startIcon={<PersonAddIcon />}
-            onClick={abrirNuevo}
-            sx={{ bgcolor: 'rgba(255,255,255,0.18)', '&:hover': { bgcolor: 'rgba(255,255,255,0.28)' } }}
-          >
-            Nuevo usuario
-          </Button>
-        }
+        action={<BotonAgregar texto="Nuevo usuario" icono={PersonAddIcon} onClick={abrirNuevo} />}
       />
 
-      <Container maxWidth="lg" sx={{ pb: 5 }}>
+      <Container maxWidth="lg" sx={{ pb: 12 }}>
         <Box
           component={motion.div}
           initial={{ opacity: 0, y: 12 }}
@@ -502,6 +494,7 @@ const Usuarios = () => {
           {feedback.message}
         </Alert>
       </Snackbar>
+      <BotonAgregarFlotante texto="Nuevo usuario" icono={PersonAddIcon} onClick={abrirNuevo} />
     </>
   );
 };
