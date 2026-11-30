@@ -40,16 +40,16 @@
 // (el voltaje sube cuando el agua es más ácida).
 const float PH_VOLTAJE_PH7 = 2.50;
 const float PH_VOLTIOS_POR_UNIDAD = 0.18;
-// Turbidez: voltaje del módulo con la sonda en agua limpia. En agua del grifo
-// transparente el promedio fue de 3,544 a 3,55 V, con mínimos de 3,538 V
-// (25/11/2026). Se usa 3,53 V como margen: cerca del agua limpia 1 mV
-// equivale a ~3,5 NTU y, sin margen, el agua limpia llegaba a marcar 25-50
-// NTU y generaba alertas falsas. El 30/11/2026, con el nodo en la computadora
-// de la defensa, el agua limpia dio de 3,523 a 3,538 V, y en otro puerto USB
-// bajó a ~3,48 V (lecturas de ~200 NTU): la salida del módulo depende de los
-// 5 V del USB. Se usa 3,51 V para que una caída de hasta ~0,02 V siga
-// marcando 0 NTU; una turbidez real (cientos de NTU) se sigue detectando.
-const float TURBIDEZ_VOLTAJE_AGUA_LIMPIA = 3.51;
+// Turbidez: voltaje del módulo con la sonda en agua limpia. Cerca del agua
+// limpia 1 mV equivale a ~3,5 NTU, y la salida del módulo depende de los 5 V
+// de la alimentación. En agua limpia se midió (30/11/2026): ~3,53 V y ~3,48 V
+// en dos puertos USB de la laptop, y ~3,45 V con el cargador de pared que se
+// usa en la demostración. Se calibra para el cargador, con 0,02 V de margen:
+// con 3,43 V, el agua limpia marca 0 NTU con cualquiera de las tres fuentes
+// (un voltaje mayor que la referencia siempre da 0). Alimentado desde la
+// laptop, una turbidez moderada (< ~400 NTU) no se distingue del agua limpia;
+// tapar la sonda se detecta con cualquier fuente.
+const float TURBIDEZ_VOLTAJE_AGUA_LIMPIA = 3.43;
 // Conductividad: factor de corrección (1.0 = sin corregir).
 const float CONDUCTIVIDAD_FACTOR = 1.0;
 

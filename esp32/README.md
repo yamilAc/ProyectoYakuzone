@@ -42,8 +42,13 @@ Monitor Serie muestra en cada lectura el voltaje de cada sensor analógico.
   potenciómetro más cercano al BNC hasta que el Monitor Serie muestre 2,50 V.
   Con una solución buffer de pH 4,00 (o 9,18), anotar el voltaje y calcular
   `PH_VOLTIOS_POR_UNIDAD = (voltaje con pH 4 - 2,50) / 3`.
-- **Turbidez:** con la sonda en agua limpia (embotellada), copiar el voltaje en
-  `TURBIDEZ_VOLTAJE_AGUA_LIMPIA`. Solo la punta transparente va en el agua.
+- **Turbidez:** con la sonda en agua limpia (embotellada), anotar el voltaje y
+  poner en `TURBIDEZ_VOLTAJE_AGUA_LIMPIA` ese valor menos 0,02 V de margen.
+  La salida del módulo depende de los 5 V de la alimentación (con el cargador
+  de pared da ~3,45 V; en la laptop, 3,48 a 3,53 V según el puerto), así que
+  hay que calibrar con la misma fuente con que va a funcionar el nodo; el
+  valor actual (3,43 V) corresponde al cargador de pared. Solo la punta
+  transparente va en el agua, a la sombra.
   El voltaje mostrado es el promedio de las últimas 5 lecturas: después de
   cambiar la sonda de agua, esperar unos 25 s antes de anotarlo. Cerca del
   agua limpia, un paso del ADC equivale a unos 7-10 NTU, del orden del límite
