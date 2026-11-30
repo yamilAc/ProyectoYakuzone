@@ -75,14 +75,31 @@ async function registrarLectura(entrada) {
 
   const parametrosFueraDeRango = candidatas.map((c) => c.parametro);
   const parametrosConfirmados = filtrarPorPersistencia(sensorId, parametrosFueraDeRango, Object.keys(UMBRALES));
-  const alertasGeneradas = candidatas.filter((c) => parametrosConfirmados.includes(c.parametro));
+  const alertasConfirmadas = candidatas.filter((c) => parametrosConfirmados.includes(c.parametro));
+  const alertasGeneradas = [];
 
-  for (const alerta of alertasGeneradas) {
+  for (const alerta of alertasConfirmadas) {
+    // Si el nodo ya tiene una alerta abierta (pendiente, asignada o en
+    // revisión) por el mismo parámetro, no se registra otra: mientras el
+    // problema continúa, cada racha de 10 lecturas generaría un duplicado y
+    // una consulta más a Gemini. Cuando esa alerta queda mitigada, una nueva
+    // racha vuelve a generar una alerta.
+    const [abiertas] = await db.query(
+      `SELECT id FROM alertas
+        WHERE sensor_id = ? AND parametro = ? AND estado IN ('pendiente', 'asignada', 'en_revision')
+        LIMIT 1`,
+      [sensorId, alerta.parametro]
+    );
+    if (abiertas.length > 0) {
+      continue;
+    }
+
     const [resultadoAlerta] = await db.query(
       `INSERT INTO alertas (lectura_id, sensor_id, parametro, tipo_alerta, valor, descripcion, fecha_hora)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [lecturaId, sensorId, alerta.parametro, alerta.tipo_alerta, alerta.valor, alerta.descripcion, fecha]
     );
+    alertasGeneradas.push(alerta);
 
     // Módulo de mitigación (objetivo 9 del alcance): se dispara sin esperar
     // (fire-and-forget, con .catch) para no bloquear el registro de la

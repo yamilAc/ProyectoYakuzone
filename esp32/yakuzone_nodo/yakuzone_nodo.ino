@@ -44,9 +44,12 @@ const float PH_VOLTIOS_POR_UNIDAD = 0.18;
 // transparente el promedio fue de 3,544 a 3,55 V, con mínimos de 3,538 V
 // (25/11/2026). Se usa 3,53 V como margen: cerca del agua limpia 1 mV
 // equivale a ~3,5 NTU y, sin margen, el agua limpia llegaba a marcar 25-50
-// NTU y generaba alertas falsas. Con este valor, 5 NTU corresponden a una
-// caída de ~0,015 V respecto del agua limpia.
-const float TURBIDEZ_VOLTAJE_AGUA_LIMPIA = 3.53;
+// NTU y generaba alertas falsas. El 30/11/2026, con el nodo en la computadora
+// de la defensa, el agua limpia dio de 3,523 a 3,538 V, y en otro puerto USB
+// bajó a ~3,48 V (lecturas de ~200 NTU): la salida del módulo depende de los
+// 5 V del USB. Se usa 3,51 V para que una caída de hasta ~0,02 V siga
+// marcando 0 NTU; una turbidez real (cientos de NTU) se sigue detectando.
+const float TURBIDEZ_VOLTAJE_AGUA_LIMPIA = 3.51;
 // Conductividad: factor de corrección (1.0 = sin corregir).
 const float CONDUCTIVIDAD_FACTOR = 1.0;
 
